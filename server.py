@@ -1,6 +1,7 @@
 import json, time, threading, uuid, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 requests, sessions = {}, {}
 lock = threading.Lock()
 owners = {'staff':'shop','other':'shop','reg':'event','check':'event'}
@@ -19,10 +20,10 @@ class Handler(BaseHTTPRequestHandler):
         if kind=='application/json': data=json.dumps(data,ensure_ascii=False).encode()
         self.send_response(code); self.send_header('Content-Type',kind); self.send_header('Cache-Control','no-store'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
     def do_GET(self):
-        if self.path=='/': self.reply(200,Path(__file__).with_name('index.html').read_bytes(),'text/html; charset=utf-8')
+        if urlsplit(self.path).path in ('', '/', '/index.html'): self.reply(200,Path(__file__).with_name('index.html').read_bytes(),'text/html; charset=utf-8')
         else: self.reply(404,{'error':'Not found'})
     def do_POST(self):
-        if self.path!='/api': return self.reply(404,{'error':'Not found'})
+        if urlsplit(self.path).path!='/api': return self.reply(404,{'error':'Not found'})
         try:
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=4096: raise ValueError()
